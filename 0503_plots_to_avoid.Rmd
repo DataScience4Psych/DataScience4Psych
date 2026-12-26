@@ -48,23 +48,30 @@ if (Sys.getenv("GITHUB_ACTIONS") != "true") {
     df_browsers <- read.csv(statcounter_url),
     error = function(e) message("Could not source update_data.R"), silent = TRUE
   )
+  if (!exists("df_browsers")) {
+    message("Could not download data from StatCounter. Using local copy.")
+    df_browsers <- read.csv("data/browser_usage.csv")
+  }
   write.csv(df_browsers, "data/browser_usage.csv")
 } else {
   message("Running on GitHub Actions, skipping data download.")
-  df_browsers <- read.csv("data/browser_usage.csv")
+ # df_browsers <- read.csv("data/browser_usage.csv")
 }
 ```
 
 ```{r pie-chart-display, fig.align='center', fig.width=4}
 df_browsers <- read.csv("data/browser_usage.csv")
 
+
+
 availablebrowsers <- names(df_browsers %>%
-  select(-Date))
+  select(-any_of("Date")))
 
 browsers <- df_browsers %>%
-  select(-Date) %>%
+  select(-any_of("Date")) %>%
   summarise_all(sum) %>%
   as.numeric()
+
 names(browsers) <- availablebrowsers
 
 
@@ -215,13 +222,13 @@ Note how much more we see here: the center, spread, range and the points themsel
 
 This problem is magnified when our data has outliers or very large tails. Note that from this plot there appears to be very large and consistent difference between the two groups:
 
-```{r plots_to_avoid-fig-outliers, echo=FALSE, eval=TRUE,fig.align='center'}
+```{r plots_to_avoid-fig-outliers, echo=FALSE, eval=TRUE,fig.align='center', message=FALSE}
 knitr::include_graphics("img/fig3c.png")
 ```
 
 A quick look at the data demonstrates that this difference is mostly driven by just two points. A version showing the data in the log-scale is much more informative.
 
-```{r plots_to_avoid-code-boxplot-log, fig.align="center",fig.width=7,fig.height=4,echo=FALSE, eval=TRUE}
+```{r plots_to_avoid-code-boxplot-log, fig.align="center",fig.width=7,fig.height=4,echo=FALSE, eval=TRUE, message=FALSE, warning=FALSE}
 df_fig3 <- read.csv("data/bromanfig3.csv")
 
 library(rafalib)
