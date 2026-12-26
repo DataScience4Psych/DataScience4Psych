@@ -714,7 +714,7 @@ library(dplyr)
 conflicts_prefer(dplyr::select())
 set.seed(124)
 num_simulations <- 100 # Number of times to simulate the colonist data
-all_simulations <- data.frame() # Create an empty data frame to store the results
+all_simulations <- vector("list", num_simulations)
 for (i in 1:num_simulations) {
   # Simulate the big five personality traits
   simulated_data <- mvrnorm(n = 100, mu = mean_traits, Sigma = cov_matrix_bigfive)
@@ -727,9 +727,10 @@ for (i in 1:num_simulations) {
     simulated_data
   ) # add simulated data
 
-  # Append the results
-  all_simulations <- rbind(all_simulations, simulated_data)
+  # Store each simulation and bind them once after the loop
+  all_simulations[[i]] <- simulated_data
 }
+all_simulations <- do.call(rbind, all_simulations)
 
 summary_stats <- all_simulations %>%
   group_by(rep) %>%
@@ -804,25 +805,23 @@ simulation_results <- data.frame(
 )
 
 # Nested loop for simulations
+simulation_result_rows <- vector("list", length(sample_sizes) * repetitions_per_condition)
+row_index <- 0
 for (size in sample_sizes) {
   for (rep in 1:repetitions_per_condition) {
     skills_data <- mvrnorm(n = size, mu = mean_skills, Sigma = cov_skills, empirical = FALSE)
     current_covariance <- cov(skills_data[, 1], skills_data[, 2])
 
-    # Append results
-    simulation_results <- rbind(simulation_results, data.frame(
+    row_index <- row_index + 1
+    # Store rows for one bind after the loop
+    simulation_result_rows[[row_index]] <- data.frame(
       SampleSize = size,
       Repetition = rep,
       Covariance = current_covariance
-    ))
+    )
   }
 }
-
-
-num_simulations <- 100 # Number of times to simulate the colonist data
-all_simulations <- replicate(100, mvrnorm(n = 100, mu = mean_skills, Sigma = cov_skills, empirical = FALSE))
-
-# Initialize a DataFrame to store results
+simulation_results <- do.call(rbind, c(list(simulation_results), simulation_result_rows))
 
 
 set.seed(124)
@@ -853,19 +852,23 @@ simulation_results_cov <- data.frame(
 )
 
 # Nested loop for simulations
+simulation_result_rows <- vector("list", length(sample_sizes) * repetitions_per_condition)
+row_index <- 0
 for (size in sample_sizes) {
   for (rep in 1:repetitions_per_condition) {
     skills_data <- mvrnorm(n = size, mu = mean_skills, Sigma = cov_skills, empirical = FALSE)
     current_covariance <- cov(skills_data[, 1], skills_data[, 2])
  
-    # Append results
-    simulation_results_cov <- rbind(simulation_results_cov, data.frame(
+    row_index <- row_index + 1
+    # Store rows for one bind after the loop
+    simulation_result_rows[[row_index]] <- data.frame(
       SampleSize = size,
       Repetition = rep,
       Covariance = current_covariance
-    ))
+    )
   }
 }
+simulation_results_cov <- do.call(rbind, c(list(simulation_results_cov), simulation_result_rows))
 
 # Plotting the average covariance for each sample size
 average_covariances <- simulation_results_cov %>%
@@ -898,26 +901,29 @@ cov_skills <- matrix(c(100, 50, 50, 100),  ncol = 2) # Covariance matrix for ski
 # Initialize a DataFrame to store results
 
 
-
 simulation_results_cov <- data.frame(
   Condition = integer(),
   SampleSize = integer(),
   Repetition = integer(),
   Covariance = numeric()
 )
+simulation_result_rows <- vector("list", length(sample_sizes))
+row_index <- 0
 for (size in sample_sizes) {
   covariances <- replicate(repetitions_per_condition, {
     skills_data <- mvrnorm(n = size, mu = mean_skills, Sigma = cov_skills, empirical = FALSE)
     cov(skills_data[, 1], skills_data[, 2])
   })
 
-  # Append results
-  simulation_results_cov <- rbind(simulation_results_cov, data.frame(
+  row_index <- row_index + 1
+  # Store each sample size for one bind after the loop
+  simulation_result_rows[[row_index]] <- data.frame(
     SampleSize = size,
     Repetition = 1:repetitions_per_condition,
     Covariance = covariances
-  ))
+  )
 }
+simulation_results_cov <- do.call(rbind, c(list(simulation_results_cov), simulation_result_rows))
 
 # Plotting the average covariance for each sample size
 average_covariances <- simulation_results_cov %>%
