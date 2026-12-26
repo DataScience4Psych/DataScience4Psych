@@ -11,7 +11,7 @@ install_if_missing <- function(package) {
 install_github_if_missing <- function(repo) {
   package <- unlist(strsplit(repo, "/"))[2]
   if (!require(package, character.only = TRUE)) {
-    devtools::install_github(repo)
+    pak::pak(repo)
   }
 }
 
@@ -34,12 +34,13 @@ install_bioc_if_missing <- function(package) {
 cran_packages <- c(
   "devtools", "tidyverse", "rmarkdown", "bookdown", "discord",
   "vembedr", "datasauRus", "DT", "gt", "car", "latticeExtra", "maps", "rworldmap",
-  "manipulateWidget", "shiny", "rgl", "BGmisc", "leaflet",
+  "manipulateWidget", "shiny", "rgl", "BGmisc", "leaflet","crayon",
   "mosaicData", "performance", "see", "plotly", "RefManageR",
   "tufte", "rafalib", "openintro", "ggridges", "robotstxt",
   "tidymodels", "pacman", "gapminder", "nycflights13", "ggpedigree", "countrycode",
   "statebins",
-  "gender", "geonames", "rebird", "rstan", "ggthemes", "tidytext", "titanic", "rlang", "pak", "purrr", "lubridate", "stringr", "ggplot2", "dplyr", "readr", "tidyr", "forcats", "gganimate", "ggrepel", "mapproj", "usmap"
+  "gender", "geonames", "rebird", "rstan", "ggthemes", "tidytext", "titanic", "rlang", "pak", "purrr", "lubridate", "stringr", "ggplot2", "dplyr", "readr", "tidyr", "forcats", "gganimate", "ggrepel", "mapproj", "usmap",
+  "ggpattern", "gridpattern"
 )
 
 # Install CRAN packages if missing
