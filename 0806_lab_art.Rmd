@@ -13,31 +13,53 @@ library(magrittr)
 ```{r current-collections, include = FALSE}
 first_url <- "https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22?offset=0"
 
-num_pieces <- tryCatch(
-read_html(first_url) %>%
-  html_nodes(".no-results") %>%
-  html_nodes("strong") %>%
-  html_text() %>%
-  extract2(4), error = function(e) {
-    message("Error occurred while scraping number of pieces: ", e)
-    read.csv("data\\Art_Collection_20190620.csv") %>%
-      nrow() %>%
-      return()
-  })
+collection_page <- tryCatch(read_html(first_url), error = function(e) NULL)
+num_pieces <- if (!is.null(collection_page)) {
+  tryCatch(
+    collection_page %>%
+      html_nodes(".no-results") %>%
+      html_nodes("strong") %>%
+      html_text() %>%
+      extract2(4),
+    error = function(e) NULL
+  )
+}
+live_site_available <- length(num_pieces) == 1 &&
+  !is.na(num_pieces) &&
+  nzchar(as.character(num_pieces))
 
-# https://datashare.ed.ac.uk/items/3c7e34ef-1be0-4e42-8475-debad6eea398/full
-
-
+if (!live_site_available) {
+  num_pieces <- read.csv(
+    file.path("data", "Art_Collection_20190620.csv"),
+    check.names = FALSE
+  ) %>%
+    nrow()
+}
 ```
 
-The University of Edinburgh Fine Art Collection and the Edinburgh College of Art Collection _"supports the world-leading research and teaching that happens within the University. Comprised of an astonishing range of objects and ideas spanning two millennia and a multitude of artistic forms, the collection reflects not only the long and rich trajectory of the University, but also major national and international shifts in art history."_^[Source: https://collections.ed.ac.uk/art/about]. 
+The University of Edinburgh Fine Art Collection and the Edinburgh College of Art Collection _"supports the world-leading research and teaching that happens within the University. Comprised of an astonishing range of objects and ideas spanning two millennia and a multitude of artistic forms, the collection reflects not only the long and rich trajectory of the University, but also major national and international shifts in art history."_^[Source: https://collections.ed.ac.uk/art/about].
 
 
-> **Note:** The joint collection contains `r num_pieces` pieces. You can explore them in the sidebar [here](https://collections.ed.ac.uk/art).
+```{r collection-note, echo=FALSE, results='asis'}
+if (live_site_available) {
+  cat(
+    "> **Note:** The joint collection contains ",
+    num_pieces,
+    " pieces. You can explore them in the sidebar [here](https://collections.ed.ac.uk/art).\n"
+  )
+} else {
+  cat(
+    "> **Note:** As a temporary backup while the live site is unavailable, the 2019 dataset contains ",
+    num_pieces,
+    " records. Download the [University of Edinburgh Art Collection dataset](https://doi.org/10.7488/ds/2621) ",
+    "and save its CSV as `data/Art_Collection_20190620.csv` in your lab project. ",
+    "The live-site scraping examples are skipped in this rendering.\n"
+  )
+}
+```
 
 
-In this lab, you'll scrape data on all art pieces in the [Edinburgh College of Art collection](https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22).
-
+In this lab, you'll scrape data on all art pieces in the [Edinburgh College of Art collection](https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7CEdinburgh+College+of+Art%22).
 
 ### Learning Goals {.unnumbered}
 By the end of this lab, you will:
@@ -52,9 +74,9 @@ By the end of this lab, you will:
 Before we begin, let's check whether bots are allowed to access pages on this domain.
 
 
-```{r paths-allowed, warning=FALSE}
+```{r paths-allowed, warning=FALSE, eval=live_site_available}
 library(robotstxt)
-paths_allowed("https://collections.ed.ac.uk/art)")
+paths_allowed("https://collections.ed.ac.uk/art")
 ```
 
 
@@ -109,7 +131,7 @@ We will start off by scraping data on the first 10 pieces in the collection from
 
 First, we define a new object called `first_url`, which is the link above. Then, we read the page at this url with the `read_html()` function from the **rvest** package. The code for this is already provided in `01-scrape-page-one.R`.
 
-```{r lab_art-code-data, }
+```{r lab_art-code-data, eval=live_site_available}
 # set url
 first_url <- "https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22?offset=0"
 
@@ -127,7 +149,7 @@ Let's start with titles. We make use of the SelectorGadget to identify the tags 
 knitr::include_graphics("img/iteminfo-h3a.gif")
 ```
 
-```{r lab_art-code-extract-nodes, }
+```{r lab_art-code-extract-nodes, eval=live_site_available}
 page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a")
@@ -135,7 +157,7 @@ page %>%
 
 Then we extract the text with `html_text()`:
 
-```{r lab_art-code-extract-text, }
+```{r lab_art-code-extract-text, eval=live_site_available}
 page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a") %>%
@@ -149,7 +171,7 @@ And get rid of all the spurious whitespace in the text with `str_squish()`:
 Take a look at the help docs for `str_squish()` (with `?str_squish`) 
 </details>
 
-```{r lab_art-code-squish-text, }
+```{r lab_art-code-squish-text, eval=live_site_available}
 page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a") %>%
@@ -159,7 +181,7 @@ page %>%
 
 And finally save the resulting data as a vector of length 10:
 
-```{r lab_art-code-save-titles, }
+```{r lab_art-code-save-titles, eval=live_site_available}
 titles <- page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a") %>%
@@ -194,7 +216,7 @@ To do this, we use the rvest function `html_attr("href")`, which extracts the va
 
 The links to individual art pieces are stored inside the same .iteminfo nodes as the titles. Using the html_attr("href") function, we can extract them:
 
-```{r lab_art-code-extract-links, }
+```{r lab_art-code-extract-links, eval=live_site_available}
 page %>%
   html_nodes(".iteminfo") %>% # same nodes
   html_node("h3 a") %>% # as before
