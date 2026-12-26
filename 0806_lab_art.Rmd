@@ -13,11 +13,21 @@ library(magrittr)
 ```{r current-collections, include = FALSE}
 first_url <- "https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22?offset=0"
 
-num_pieces <- read_html(first_url) %>%
+num_pieces <- tryCatch(
+read_html(first_url) %>%
   html_nodes(".no-results") %>%
   html_nodes("strong") %>%
   html_text() %>%
-  extract2(4)
+  extract2(4), error = function(e) {
+    message("Error occurred while scraping number of pieces: ", e)
+    read.csv("data\\Art_Collection_20190620.csv") %>%
+      nrow() %>%
+      return()
+  })
+
+# https://datashare.ed.ac.uk/items/3c7e34ef-1be0-4e42-8475-debad6eea398/full
+
+
 ```
 
 The University of Edinburgh Fine Art Collection and the Edinburgh College of Art Collection _"supports the world-leading research and teaching that happens within the University. Comprised of an astonishing range of objects and ideas spanning two millennia and a multitude of artistic forms, the collection reflects not only the long and rich trajectory of the University, but also major national and international shifts in art history."_^[Source: https://collections.ed.ac.uk/art/about]. 
