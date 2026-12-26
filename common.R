@@ -51,8 +51,8 @@ ds4p_urls <- read.csv("metadata/ds4p_urls.csv")
 ## Functions
 
 # Check and install packages quietly
-check_quietly <- purrr::quietly(devtools::check)
-install_quietly <- purrr::quietly(devtools::install)
+delayedAssign("check_quietly", purrr::quietly(devtools::check))
+delayedAssign("install_quietly", purrr::quietly(devtools::install))
 
 shhh_check <- function(..., quiet = TRUE) {
   out <- check_quietly(..., quiet = quiet)
