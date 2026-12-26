@@ -1,285 +1,181 @@
-Meme-tastic data science with OpenAI API in the Tidyverse
+# Activity: **The Grad-School Meme Lab**
 
-Idea in short:
-Graduate students build a small, repeatable workflow that calls OpenAI’s chat API from R, generates meme captions for a few classic templates, and then wrangles, analyzes, and visualizes the results with tidyverse tools. The activity emphasizes prompt design, handling API responses, data wrangling, and simple text analytics.
+**Challenge:** Can a prompt make an AI-generated grad-school caption funnier—or does the model just *say* it is?
 
-Learning objectives
-- Call OpenAI’s Chat API from R (via httr/jsonlite) and handle responses and usage data.
-- Engineer prompts and vary model parameters (model, temperature, max_tokens) to study effects on output.
-- Use the Tidyverse (dplyr, purrr, tidyr, ggplot2, tidytext) to wrangle, analyze, and visualize API results.
-- Perform lightweight text analytics (token counts, sentiment) to compare captions across meme templates and styles.
-- Discuss cost, rate limits, and ethical content considerations in real-world API usage.
+**Time:** 45–60 minutes  
+**Tools:** R, Tidyverse, an OpenAI API key
 
-Estimated time
-- Setup: 15 minutes
-- API calls and data collection: 30–60 minutes (depends on batch size and rate limits)
-- Analysis and visualization: 30–45 minutes
-- Discussion and reflection: 15–20 minutes
-Total: ~2–2.5 hours
+## Learning objectives
 
-What you’ll need
-- R (4.x) and RStudio (or any R environment)
-- OpenAI API key (set as environment variable OPENAI_API_KEY)
-- Packages: httr, jsonlite, dplyr, purrr, tidyr, tibble, stringr, ggplot2, tidytext, readr, glue, lubridate (optional)
+By the end, students will be able to:
 
-Setup and prerequisites
-- Obtain an OpenAI API key from your OpenAI account.
-- In R, set the API key (do not hard-code it):
-  - Sys.setenv(OPENAI_API_KEY = "sk-...")
-  - Or add it to your .Renviron and restart R.
+- Make API calls from R and keep credentials out of their code.
+- Parse structured API responses into a tidy data frame.
+- Handle failed calls without losing the whole analysis.
+- Compare generated outputs across prompt conditions and discuss measurement limits.
 
-- Install required packages (one line):
-  install.packages(c("httr","jsonlite","dplyr","purrr","tidyr","tibble","stringr","ggplot2","tidytext","readr","glue"))
+## 1. Set up a small experiment
 
-- Load libraries (R):
-  library(httr)
-  library(jsonlite)
-  library(dplyr)
-  library(purrr)
-  library(tidyr)
-  library(tibble)
-  library(stringr)
-  library(ggplot2)
-  library(tidytext)
-  library(glue)
+You’ll give the model the same grad-school scenarios using two prompt styles: **meme-native** and **plain**. It will generate a caption and rate its own humor from 1–5. Treat that rating as a model-produced measure—not as an objective laugh detector.
 
-Code you can drop into a script
+Install and load packages if needed:
 
-1) API helper: call OpenAI Chat API, returning content and usage
-- This function returns both the caption and the usage tokens.
-- It uses the gpt-3.5-turbo model by default, but you can switch to gpt-4-turbo if available.
+```r
+install.packages(c("tidyverse", "httr2", "jsonlite"))
+```
 
-# OpenAI API helper
-get_openai_response <- function(messages,
-                              model = "gpt-3.5-turbo",
-                              temperature = 0.6,
-                              max_tokens = 180) {
-  api_key <- Sys.getenv("OPENAI_API_KEY")
-  if (api_key == "") stop("OPENAI_API_KEY not set. Please set your API key.")
-  url <- "https://api.openai.com/v1/chat/completions"
-  body <- list(model = model,
-               messages = messages,
-               temperature = temperature,
-               max_tokens = max_tokens)
-  res <- POST(url,
-              add_headers(Authorization = paste("Bearer", api_key)),
-              content_type_json(),
-              body = toJSON(body, auto_unbox = TRUE))
-  stop_for_status(res)
-  parsed <- jsonlite::fromJSON(httr::content(res, as = "text", encoding = "UTF-8"))
-  content <- parsed$choices[[1]]$message$content
-  usage <- if (!is.null(parsed$usage)) parsed$usage else NULL
-  list(content = content, usage = usage)
-}
+```r
+library(tidyverse)
+library(httr2)
+library(jsonlite)
 
-# Build a pair of messages (system + user) for each caption task
-build_messages <- function(template, style) {
-  list(
-    list(role = "system",
-         content = "You are a witty meme caption generator known for concise, punchy lines."),
-    list(role = "user",
-         content = glue("Create a short, funny caption for the meme template '{template}'. Style: {style}. Keep it under 180 characters. The caption should be relevant to the template and meme culture.")
-    )
+# Set OPENAI_API_KEY in your environment before starting R.
+# Never paste your API key into a script you share or submit.
+api_key <- Sys.getenv("OPENAI_API_KEY")
+stopifnot(nzchar(api_key))
+```
+
+## 2. Build the prompts
+
+```r
+scenarios <- tibble(
+  scenario = c(
+    "A grad student opens their dissertation document after avoiding it all week.",
+    "A student gets an email titled 'Quick question' from their advisor.",
+    "A researcher finally gets a significant result, then notices a coding error.",
+    "A grad student tries to explain their research at a family gathering."
   )
-}
-
-# Wrapper: generate caption for a given template and style
-generate_caption <- function(template, style, temperature = 0.6, max_tokens = 180) {
-  msgs <- build_messages(template, style)
-  resp <- get_openai_response(msgs,
-                             model = "gpt-3.5-turbo",
-                             temperature = temperature,
-                             max_tokens = max_tokens)
-  caption <- str_trim(resp$content)
-  list(caption = caption,
-       usage = resp$usage)
-}
-
-2) Meme templates (data) and styles (prompt variation
-- You’ll generate captions for a small set of classic meme formats.
-- Styles are qualitative adjectives you might use to prompt different vibes.
-
-templates <- tibble(
-  template = c("Doge", "Distracted Boyfriend", "Two Buttons", "This Is Fine", "Expanding Brain"),
-  description = c("Shiba Inu meme with Comic Sans caption",
-                  "Man looking at another woman while his girlfriend looks on",
-                  "Two buttons with conflicting choices",
-                  "A dog in a burning room", 
-                  "Progression of brain expansion")
 )
 
-styles <- c("sarcastic", "wholesome", "absurd")
+styles <- tribble(
+  ~style,           ~instruction,
+  "meme_template",  "Use the voice and structure of a recognizable internet meme.",
+  "plain",          "Write a humorous caption without relying on a recognizable meme format."
+)
 
-# Create all template-style combinations
-combinations <- templates %>% crossing(style = styles)
+tasks <- crossing(scenarios, styles) |>
+  mutate(prompt = paste0(
+    "Scenario: ", scenario, "\n",
+    "Style: ", instruction, "\n",
+    "Return one short caption and a humor score from 1 to 5. ",
+    "Also name the target of the joke and briefly explain the joke. ",
+    "Return only a JSON object with these keys: caption, humor_score, ",
+    "target, explanation."
+  ))
+```
 
-3) Generate captions for each combination
-- This loop will call the OpenAI API for each row, with a short delay to respect rate limits.
+## 3. Call the API and parse the responses
 
-set.seed(123)  # for reproducibility of any random aspects if added later
+This makes one call per scenario-and-style combination. The helper uses JSON mode, then parses the returned JSON into an R list. `safely()` records errors so one failed request won’t stop the remaining calls.
 
-captions_df <- combinations %>%
-  mutate(res = map2(template, style, ~ generate_caption(.x, .y, temperature = 0.6, max_tokens = 180)),
-         caption = map_chr(res, ~ .x$caption),
-         prompt_tokens = map_int(res, ~ if (!is.null(.x$usage)) .x$usage$prompt_tokens else NA),
-         completion_tokens = map_int(res, ~ if (!is.null(.x$usage)) .x$usage$completion_tokens else NA),
-         total_tokens = map_int(res, ~ if (!is.null(.x$usage)) .x$usage$total_tokens else NA)
-         ) %>%
-  select(-res)
+```r
+call_openai <- function(prompt) {
+  response <- request("https://api.openai.com/v1/chat/completions") |>
+    req_headers(
+      Authorization = paste("Bearer", api_key),
+      `Content-Type` = "application/json"
+    ) |>
+    req_body_json(list(
+      model = "gpt-4o-mini",
+      response_format = list(type = "json_object"),
+      messages = list(
+        list(
+          role = "system",
+          content = "Follow the user's instructions. Return valid JSON only."
+        ),
+        list(role = "user", content = prompt)
+      )
+    )) |>
+    req_timeout(30) |>
+    req_perform()
 
-Notes:
-- The total_tokens, prompt_tokens, completion_tokens come from the API usage data. Some environments may not return usage; handle with NA as above.
-- You may want to add a short delay between requests: Sys.sleep(0.7) inside the map function if needed.
+  body <- resp_body_json(response, simplifyVector = FALSE)
+  content <- body$choices[[1]]$message$content
+  fromJSON(content, simplifyVector = FALSE)
+}
 
-4) Basic text analytics with tidyverse
-- Add word counts, sentiment, and simple readability-ish proxy metrics.
+safe_call <- safely(call_openai, otherwise = NULL)
 
-# Word count per caption
-captions_df <- captions_df %>%
-  mutate(caption_id = row_number())
+api_results <- map(tasks$prompt, safe_call)
 
-# Add a read-friendly word count (rough)
-captions_df <- captions_df %>%
+results_tbl <- map2_dfr(seq_len(nrow(tasks)), api_results, function(i, result) {
+  if (is.null(result$result)) {
+    tibble(
+      scenario = tasks$scenario[i],
+      style = tasks$style[i],
+      caption = NA_character_,
+      humor_score = NA_real_,
+      target = NA_character_,
+      explanation = NA_character_,
+      error = conditionMessage(result$error)
+    )
+  } else {
+    x <- result$result
+    tibble(
+      scenario = tasks$scenario[i],
+      style = tasks$style[i],
+      caption = as.character(x$caption),
+      humor_score = as.numeric(x$humor_score),
+      target = as.character(x$target),
+      explanation = as.character(x$explanation),
+      error = NA_character_
+    )
+  }
+})
+
+results_tbl
+```
+
+If you get errors, inspect the `error` column. Check that your key is set, your account can access the chosen model, and your connection is working. API usage may incur costs; keep the experiment small.
+
+## 4. Analyze the results
+
+Compare the model’s humor scores and caption lengths by prompt style:
+
+```r
+clean_results <- results_tbl |>
+  filter(is.na(error)) |>
   mutate(word_count = str_count(caption, "\\S+"))
 
-# Sentiment (AFINN) via tidytext
-sentiment_df <- tibble(text = captions_df$caption, id = captions_df$caption_id) %>%
-  unnest_tokens(word, text) %>%
-  inner_join(get_sentiments("afinn"), by = "word") %>%
-  group_by(id) %>%
-  summarize(sentiment_score = sum(value, na.rm = TRUE)) %>%
-  ungroup()
-
-captions_df <- captions_df %>%
-  left_join(sentiment_df, by = c("caption_id" = "id"))
-
-# Quick categorical flag: positive vs non-positive
-captions_df <- captions_df %>%
-  mutate(sentiment_label = case_when(
-    is.na(sentiment_score) ~ "unknown",
-    sentiment_score > 0 ~ "positive",
-    sentiment_score < 0 ~ "negative",
-    TRUE ~ "neutral"
-  ))
-
-5) Visualizations (ggplot2)
-- Compare caption length vs. sentiment, by meme template/style.
-
-# Plot: caption length by template-style
-ggplot(captions_df, aes(x = template, y = word_count, fill = sentiment_label)) +
-  geom_bar(stat = "identity", position = "dodge") +
-  coord_flip() +
-  labs(title = "Caption Length by Meme Template-Style",
-       x = "Meme template",
-       y = "Word count",
-       fill = "Sentiment") +
-  theme_minimal()
-
-# Plot: distribution of sentiment scores
-ggplot(captions_df, aes(x = sentiment_score)) +
-  geom_histogram(binwidth = 1, fill = "steelblue", color = "white") +
-  labs(title = "Distribution of Caption Sentiment Scores (AFINN)",
-       x = "Sentiment score",
-       y = "Frequency") +
-  theme_minimal()
-
-6) Interpretation questions you can pose to students
-- How did changing temperature affect caption creativity vs. coherence with the meme template?
-- Are some meme templates more tolerant of absurd/sarcastic prompts than others?
-- Do sentiment scores align with the intended style (e.g., sarcastic captions with negative sentiment, wholesome captions with positive sentiment)?
-- What are the costs (tokens) associated with each caption? How would you budget a larger batch?
-- How would you automate quality checks (e.g., filter out captions that are nonsensical or off-brand for your template)?
-
-7) Extensions (optional)
-- Compare multiple models (gpt-3.5-turbo vs. gpt-4-turbo) and timings.
-- Add embeddings/semantic similarity to rank captions by relevance to the meme template.
-- Implement a lightweight human-in-the-loop rubric: students rate a subset of captions; correlate with automated sentiment/length features.
-- Save results to a tidy CSV for reproducibility:
-  write_csv(captions_df, "meme_captions_openai.csv")
-
-8) Ethical, practical, and safety notes
-- Create prompts that avoid generating harmful content. Use a system prompt that nudges towards light-hearted, non-abusive humor.
-- Be mindful of OpenAI usage costs and rate limits; batch calls and include delays.
-- Do not expose API keys; avoid sharing notebooks that contain keys.
-- If you plan to publish results, consider licensing and attribution around meme formats and generated content.
-
-What to deliver (for students)
-- A reproducible R script or RMarkdown notebook that:
-  - Sets up packages and API key.
-  - Defines the API wrapper and prompt logic.
-  - Generates captions for a small set of meme templates with several styles.
-  - Produces a tidy data frame of results with usage stats.
-  - Performs basic text analytics (word count, sentiment).
-  - Produces a couple of plots summarizing results.
-  - Includes a short write-up section interpreting findings and discussing limitations.
-
-Compact rubric (quick grading guide)
-- API integration: correct setup and handling of response/usage data (30%)
-- Data wrangling: clean, tidy data frame with captions and metrics (25%)
-- Analysis: reasonable use of tidytext for sentiment and basic metrics (20%)
-- Visualization: clear, informative plots (15%)
-- Reflection: thoughtful discussion of prompts, costs, limitations (10%)
-
-Ready-to-run starter snippet (full script outline)
-- This is a compact roadmap you can copy into a script and expand.
-
-# Setup
-library(httr); library(jsonlite); library(dplyr); library(purrr); library(tidyr)
-library(tibble); library(stringr); library(ggplot2); library(tidytext); library(glue)
-
-# API helpers (as above)
-get_openai_response <- function(messages, model = "gpt-3.5-turbo", temperature = 0.6, max_tokens = 180) {
-  api_key <- Sys.getenv("OPENAI_API_KEY")
-  if (api_key == "") stop("OPENAI_API_KEY not set.")
-  url <- "https://api.openai.com/v1/chat/completions"
-  body <- list(model = model, messages = messages, temperature = temperature, max_tokens = max_tokens)
-  res <- POST(url, add_headers(Authorization = paste("Bearer", api_key)),
-              content_type_json(), body = toJSON(body, auto_unbox = TRUE))
-  stop_for_status(res)
-  parsed <- jsonlite::fromJSON(httr::content(res, as = "text", encoding = "UTF-8"))
-  content <- parsed$choices[[1]]$message$content
-  usage <- if (!is.null(parsed$usage)) parsed$usage else NULL
-  list(content = content, usage = usage)
-}
-build_messages <- function(template, style) {
-  list(
-    list(role = "system", content = "You are a witty meme caption generator."),
-    list(role = "user", content = glue("Create a short, funny caption for the meme template '{template}'. Style: {style}. Keep under 180 characters."))
+clean_results |>
+  group_by(style) |>
+  summarise(
+    n = n(),
+    mean_humor_score = mean(humor_score, na.rm = TRUE),
+    median_word_count = median(word_count, na.rm = TRUE),
+    .groups = "drop"
   )
-}
-generate_caption <- function(template, style, temperature = 0.6, max_tokens = 180) {
-  msgs <- build_messages(template, style)
-  resp <- get_openai_response(msgs, model = "gpt-3.5-turbo", temperature = temperature, max_tokens = max_tokens)
-  list(caption = str_trim(resp$content), usage = resp$usage)
-}
+```
 
-# Data & run
-templates <- tibble(template = c("Doge","Distracted Boyfriend","Two Buttons","This Is Fine","Expanding Brain"),
-                    description = c("Shiba Inu meme", "Man looks at another woman", "Two buttons choices", "Room on fire", "Brain expansion"))
+Plot the scores:
 
-styles <- c("sarcastic","wholesome","absurd")
-combinations <- templates %>% crossing(style = styles)
+```r
+ggplot(clean_results, aes(x = style, y = humor_score, color = style)) +
+  geom_jitter(width = 0.12, height = 0, size = 3) +
+  scale_y_continuous(breaks = 1:5, limits = c(1, 5)) +
+  labs(
+    title = "The model rates its own grad-school jokes",
+    x = "Prompt style",
+    y = "Model-reported humor score"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
 
-captions_df <- combinations %>%
-  mutate(res = map2(template, style, ~ generate_caption(.x, .y, temperature = 0.6, max_tokens = 180)),
-         caption = map_chr(res, ~ .x$caption),
-         prompt_tokens = map_int(res, ~ if (!is.null(.x$usage)) .x$usage$prompt_tokens else NA),
-         completion_tokens = map_int(res, ~ if (!is.null(.x$usage)) .x$usage$completion_tokens else NA),
-         total_tokens = map_int(res, ~ if (!is.null(.x$usage)) .x$usage$total_tokens else NA)
-         ) %>% select(-res)
+Explore the joke targets:
 
-# Simple analytics
-captions_df <- captions_df %>% mutate(caption_id = row_number(), word_count = str_count(caption, "\\S+"))
-sentiment_df <- tibble(text = captions_df$caption, id = captions_df$caption_id) %>%
-  unnest_tokens(word, text) %>%
-  inner_join(get_sentiments("afinn"), by = "word") %>%
-  group_by(id) %>% summarize(sentiment_score = sum(value, na.rm = TRUE))
-captions_df <- captions_df %>% left_join(sentiment_df, by = c("caption_id" = "id"))
+```r
+clean_results |>
+  count(style, target, sort = TRUE)
+```
 
-# Visualize
-ggplot(captions_df, aes(x = template, y = word_count, fill = factor(ifelse(is.na(sentiment_score), "unknown", ifelse(sentiment_score>0,"positive","negative"))))) +
-  geom_bar(stat = "identity", position = "dodge") + coord_flip() +
-  labs(title = "Caption Length by Meme Template and sentiment", x = "Meme Template", y = "Word Count", fill = "Sentiment") +
-  theme_minimal()
+## 5. Discuss and report
 
-This activity provides a hands-on, meme-flavored way to practice OpenAI API integration with the Tidyverse, while also teaching students how to structure experiments, analyze results, and reflect on the tradeoffs of prompt design and API usage. If you want a more advanced version, you can add embeddings-based ranking, multi-turn prompts, or a human-in-the-loop evaluation.
+In a short memo or slide, include:
+
+1. One caption you liked—and one that fell flat.
+2. A comparison of the two prompt styles, using the table or plot.
+3. A note about failed calls or unexpected responses.
+4. A limitation: Why might the model’s humor score not measure actual human amusement?
+
+**Graduate-level extension:** Repeat each scenario several times, or recruit classmates to rate captions blind to prompt style. Compare human ratings with the model’s ratings. With only one generation per scenario and style, treat the results as exploratory—not conclusive evidence that one prompt style is funnier.
