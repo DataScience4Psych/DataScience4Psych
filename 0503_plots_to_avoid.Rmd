@@ -1,3 +1,5 @@
+# RDD: Plots Behaving Badly: Lessons in Data Misrepresentation
+
 ```{r plots_to_avoid-setup, include = FALSE}
 source("common.R")
 survey_year_start <- format(Sys.Date() - 365, "%Y")
@@ -7,9 +9,9 @@ survey_month_end <- format(Sys.Date() - 31, "%m")
 survey_period <- paste0(survey_year_start, "-", survey_month_start, " to ", survey_year_end, "-", survey_month_end)
 library(tidyverse)
 library(rafalib)
+
 ```
 
-# RDD: Plots Behaving Badly: Lessons in Data Misrepresentation
 
 This section explores common pitfalls in data visualization, inspired by Karl W. Broman's talk on how default plotting choices, like those in Microsoft Excel, can "obscure your data and annoy your readers". We'll examine how to intentionally create bad plots to understand good design practices better. Broman's lecture was inspired by [Howard Wainer's 1984 paper: How to display data badly. American Statistician 38(2): 137--147](https://www.jstor.org/stable/2683253). Wainer was the first to set forth the principles of the bad display of data. But according to [Karl](https://github.com/kbroman/Talk_Graphs/blob/master/plots_to_avoid.Rmd) "The now widespread use of Microsoft Excel has resulted in remarkable advances in the field."
 
@@ -49,6 +51,7 @@ if (Sys.getenv("GITHUB_ACTIONS") != "true") {
   write.csv(df_browsers, "data/browser_usage.csv")
 } else {
   message("Running on GitHub Actions, skipping data download.")
+  df_browsers <- read.csv("data/browser_usage.csv")
 }
 ```
 
@@ -177,7 +180,7 @@ knitr::include_graphics("img/fig1c.png")
 
 Much more informative is to summarizing with a boxplot. If the number of points is small enough, we might as well add them to the plot. When the number of points is too large for us to see them, just showing a boxplot is preferable.
 
-```{r plots_to_avoid-code-boxplot-fig1, fig.align="center",fig.width=4,fig.height=4,echo=FALSE, eval=TRUE}
+```{r plots_to_avoid-code-boxplot-fig1, fig.align="center",fig.width=4,fig.height=4, echo=FALSE, eval=TRUE}
 # library("downloader")
 # tmpfile <- tempfile()
 # download("https://github.com/kbroman/Talk_Graphs/raw/master/R/fig1.RData")
