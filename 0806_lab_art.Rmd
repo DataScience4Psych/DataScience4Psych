@@ -11,32 +11,26 @@ library(magrittr)
 ```
 
 ```{r current-collections, include = FALSE}
-first_url <- "https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22?offset=0"
-
-num_pieces <- tryCatch(
-read_html(first_url) %>%
-  html_nodes(".no-results") %>%
-  html_nodes("strong") %>%
-  html_text() %>%
-  extract2(4), error = function(e) {
-    message("Error occurred while scraping number of pieces: ", e)
-    read.csv("data\\Art_Collection_20190620.csv") %>%
-      nrow() %>%
-      return()
-  })
-
-# https://datashare.ed.ac.uk/items/3c7e34ef-1be0-4e42-8475-debad6eea398/full
-
-
+art_collection_backup <- read.csv(
+  file.path("data", "Art_Collection_20190620.csv"),
+  check.names = FALSE
+)
+backup_records <- nrow(art_collection_backup)
 ```
 
-The University of Edinburgh Fine Art Collection and the Edinburgh College of Art Collection _"supports the world-leading research and teaching that happens within the University. Comprised of an astonishing range of objects and ideas spanning two millennia and a multitude of artistic forms, the collection reflects not only the long and rich trajectory of the University, but also major national and international shifts in art history."_^[Source: https://collections.ed.ac.uk/art/about]. 
+The University of Edinburgh Fine Art Collection and the Edinburgh College of Art Collection _"supports the world-leading research and teaching that happens within the University. Comprised of an astonishing range of objects and ideas spanning two millennia and a multitude of artistic forms, the collection reflects not only the long and rich trajectory of the University, but also major national and international shifts in art history."_^[Source: https://collections.ed.ac.uk/art/about].
 
 
-> **Note:** The joint collection contains `r num_pieces` pieces. You can explore them in the sidebar [here](https://collections.ed.ac.uk/art).
+> **Note:** The 2019 backup dataset contains `r backup_records` records. The live collection can be explored in the sidebar [here](https://collections.ed.ac.uk/art), but the site may time out.
 
 
-In this lab, you'll scrape data on all art pieces in the [Edinburgh College of Art collection](https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22).
+In this lab, you'll scrape data on all art pieces in the [Edinburgh College of Art collection](https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7CEdinburgh+College+of+Art%22).
+
+The live collection website may time out. If it does, the scraping activities are optional; use the 2019 dataset backup to complete the analysis below:
+
+> University of Edinburgh. Information Services Group. Library & University Collections. (2019). *University of Edinburgh Art Collection*, [dataset]. [https://doi.org/10.7488/ds/2621](https://doi.org/10.7488/ds/2621)
+
+Download the dataset from the DOI and save its CSV as `data/Art_Collection_20190620.csv` in your lab project.
 
 
 ### Learning Goals {.unnumbered}
@@ -52,9 +46,9 @@ By the end of this lab, you will:
 Before we begin, let's check whether bots are allowed to access pages on this domain.
 
 
-```{r paths-allowed, warning=FALSE}
+```{r paths-allowed, warning=FALSE, eval=FALSE}
 library(robotstxt)
-paths_allowed("https://collections.ed.ac.uk/art)")
+paths_allowed("https://collections.ed.ac.uk/art")
 ```
 
 
@@ -109,7 +103,7 @@ We will start off by scraping data on the first 10 pieces in the collection from
 
 First, we define a new object called `first_url`, which is the link above. Then, we read the page at this url with the `read_html()` function from the **rvest** package. The code for this is already provided in `01-scrape-page-one.R`.
 
-```{r lab_art-code-data, }
+```{r lab_art-code-data, eval=FALSE}
 # set url
 first_url <- "https://collections.ed.ac.uk/art/search/*:*/Collection:%22edinburgh+college+of+art%7C%7C%7CEdinburgh+College+of+Art%22?offset=0"
 
@@ -127,7 +121,7 @@ Let's start with titles. We make use of the SelectorGadget to identify the tags 
 knitr::include_graphics("img/iteminfo-h3a.gif")
 ```
 
-```{r lab_art-code-extract-nodes, }
+```{r lab_art-code-extract-nodes, eval=FALSE}
 page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a")
@@ -135,7 +129,7 @@ page %>%
 
 Then we extract the text with `html_text()`:
 
-```{r lab_art-code-extract-text, }
+```{r lab_art-code-extract-text, eval=FALSE}
 page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a") %>%
@@ -149,7 +143,7 @@ And get rid of all the spurious whitespace in the text with `str_squish()`:
 Take a look at the help docs for `str_squish()` (with `?str_squish`) 
 </details>
 
-```{r lab_art-code-squish-text, }
+```{r lab_art-code-squish-text, eval=FALSE}
 page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a") %>%
@@ -159,7 +153,7 @@ page %>%
 
 And finally save the resulting data as a vector of length 10:
 
-```{r lab_art-code-save-titles, }
+```{r lab_art-code-save-titles, eval=FALSE}
 titles <- page %>%
   html_nodes(".iteminfo") %>%
   html_node("h3 a") %>%
@@ -194,7 +188,7 @@ To do this, we use the rvest function `html_attr("href")`, which extracts the va
 
 The links to individual art pieces are stored inside the same .iteminfo nodes as the titles. Using the html_attr("href") function, we can extract them:
 
-```{r lab_art-code-extract-links, }
+```{r lab_art-code-extract-links, eval=FALSE}
 page %>%
   html_nodes(".iteminfo") %>% # same nodes
   html_node("h3 a") %>% # as before
@@ -295,9 +289,9 @@ Work in `scripts/03-scrape-page-many.R`.
 
 We went from manually scraping individual pages to writing a function to do the same. Next, we will make our workflow a little more efficient by using R to iterate over all pages that contain information on the art collection.
 
-> **Reminder:** The collection has `r num_pieces` pieces in total, as of the last time this page was compiled.
+> **Reminder:** The 2019 backup dataset contains `r backup_records` records. The live website's collection size may differ, so use its current count if you are completing the optional scraping exercises.
 
-That means we will develop a list of URLs, each corresponding to a page with 10 art pieces. Then, we will write some code that applies the `scrape_page()` function to each page and combines the resulting data frames into a single data frame with `r num_pieces` rows and 3 columns.
+That means we will develop a list of URLs, each corresponding to a page with 10 art pieces. Then, we will write some code that applies the `scrape_page()` function to each page and combines the resulting data frames into a single data frame with one row per piece and 3 columns.
 
 
 ### List of URLs {.unnumbered}
@@ -313,7 +307,7 @@ Click through the first few pages of the art collection and observe their URLs t
 [sometext]offset=3310  # Pieces 3310-3319
 ```
 
-We can construct these URLs in R by pasting together two pieces: (1) a common (`root`) text for the beginning of the URL, and (2) numbers starting at 0, increasing by 10, all the way up to `r trunc(as.numeric(num_pieces)/10)*10`. Two useful functions for accomplishing this task are `paste0()` for pasting two pieces of text and `seq()` for generating a sequence of numbers.
+We can construct these URLs in R by pasting together two pieces: (1) a common (`root`) text for the beginning of the URL, and (2) numbers starting at 0 and increasing by 10 up to the final page. If you are scraping the live site, use its current collection size to determine the final offset. Two useful functions for accomplishing this task are `paste0()` for pasting two pieces of text and `seq()` for generating a sequence of numbers.
 
 
 
@@ -343,7 +337,7 @@ map_dfr(urls, scrape_page)
 
 8. Fill in the blanks to scrape all pages and create a data frame called `uoe_art`.
 
-Be patient, this will take a few minutes to run. It's literally scraping `r trunc(as.numeric(num_pieces)/10)` pages of data.
+Be patient, this will take a few minutes to run. The number of pages depends on the current size of the live collection.
 If its still running you'll see a stop sign in the corner of the console. 
 
 ```{r lab_art-include-screenshot, echo=FALSE}
@@ -363,6 +357,19 @@ Work in `lab-08-uoe-art.Rmd` for the rest of the lab.
 </div>
 
 Now that you have a **tidy dataset**, you'll analyze it. Follow the steps below.
+
+If the live site was unavailable, load the backup dataset and select the fields used in the analysis:
+
+```{r lab_art-backup-data}
+uoe_art <- read.csv(
+  file.path("data", "Art_Collection_20190620.csv"),
+  check.names = FALSE
+) %>%
+  transmute(
+    title = `dc.title[en]`,
+    artist = `dc.contributor.author[en]`
+  )
+```
 
 ### Step 1: Cleaning Up the Titles and Dates  
 
