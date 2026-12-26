@@ -28,3 +28,15 @@ testthat::test_that("shared devtools wrappers load lazily and retain their defin
 
   testthat::expect_true(all(result))
 })
+
+testthat::test_that("shared setup avoids unused package attachments", {
+  common_path <- if (file.exists("common.R")) "common.R" else "../common.R"
+  common_lines <- readLines(common_path)
+
+  testthat::expect_false(any(grepl("^library\\((webshot|htmlwidgets|stringr|tweetrmd)\\)", common_lines)))
+  testthat::expect_true(any(grepl("webshot::webshot", common_lines, fixed = TRUE)))
+
+  fitting_path <- file.path(dirname(normalizePath(common_path)), "1002_fitting.Rmd")
+  fitting_lines <- readLines(fitting_path)
+  testthat::expect_true(any(grepl("library(tweetrmd)", fitting_lines, fixed = TRUE)))
+})

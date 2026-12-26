@@ -1,12 +1,8 @@
 ## Standard Libraries
 
-library(tweetrmd) # Embedding tweets
 library(vembedr) # Embedding YouTube videos
 library(knitr)
-library(webshot)
 library(tidyverse)
-library(htmlwidgets)
-library(stringr)
 
 ## Options for knitr chunks
 knitr::opts_chunk$set(
@@ -98,7 +94,7 @@ embed_youtube_alt <- function(youtube_id) {
     dir_path <- "img/youtube"
     if (!dir.exists(dir_path)) dir.create(dir_path)
     file_path <- str_c(dir_path, "/", youtube_id, ".jpg")
-    if (!file.exists(file_path)) webshot(str_c("https://img.youtube.com/vi/", youtube_id, "/mqdefault.jpg"), vwidth = 320, vheight = 180, file = file_path)
+    if (!file.exists(file_path)) webshot::webshot(str_c("https://img.youtube.com/vi/", youtube_id, "/mqdefault.jpg"), vwidth = 320, vheight = 180, file = file_path)
     return(knitr::include_graphics(str_c(file_path)))
   }
 }
