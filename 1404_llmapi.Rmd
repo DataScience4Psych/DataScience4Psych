@@ -44,7 +44,7 @@ if (file.exists("secrets/openai_api_key.txt")) {
   openai_api_key <- Sys.getenv("OPENAI_API_KEY")
 }
 
-API_cache <- F
+API_cache <- T
 ```
 
 ### Making API Requests
@@ -61,7 +61,7 @@ Here's a basic function for text generation:
 
 
 ```{r llmapi-code-demo, echo=TRUE}
-generate_text <- function(prompt, model = "gpt-5-nano", max_output_tokens = 200) {
+generate_text <- function(prompt, model = "gpt-6-luna", max_output_tokens = 200) {
   response <- POST(
     # curl https://api.openai.com/v1/chat/completions
     url = "https://api.openai.com/v1/chat/completions",
@@ -70,7 +70,7 @@ generate_text <- function(prompt, model = "gpt-5-nano", max_output_tokens = 200)
     # -H "Content-Type: application/json"
     content_type_json(),
     # -d '{
-    #   "model": "gpt-5-nano",
+    #   "model": "gpt-6-luna",
     #   "messages": [{"role": "user", "content": "What is a banana?"}]
     # }'
     encode = "json",
@@ -259,7 +259,7 @@ activity_prompt <- "Create a meme-tastic data science activity for graduate stud
 
 
 activity_response <- generate_text(activity_prompt,
-  model = "gpt-5-nano",
+  model = "gpt-6-luna",
   max_output_tokens = 3000
 )
 
