@@ -199,10 +199,9 @@ In R, we fit a GLM in the same way as a linear model except we
 
 ```{r logistic_notes-spam_fit, }
 spam_fit <- logistic_reg() %>%
-  set_engine("glm") %>%
+  set_engine("glm", family = binomial(link = "logit")) %>%
   fit(spam ~ num_char,
-    data = email,
-    family = "binomial"
+    data = email
   )
 
 # tidy(spam_fit)
