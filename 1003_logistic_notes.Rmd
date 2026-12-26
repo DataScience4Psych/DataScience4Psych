@@ -10,6 +10,8 @@ library(tidyverse)
 library(tidymodels)
 library(ggridges)
 set.seed(1234)
+# Prefer ggplot2 functions when they conflict with spida2
+conflicted::conflict_prefer_all("ggplot2", losers = "spida2")
 ```
 
 ## Predicting categorical data
@@ -158,8 +160,10 @@ d <- tibble(p = seq(0.001, 0.999,
 ggplot(d, aes(x = p, y = logit_p)) +
   geom_line() +
   xlim(0, 1) +
-  ylab("logit(p)") +
-  labs(title = "logit(p) vs. p") +
+   labs(
+    y = "logit(p)",
+    title = "logit(p) vs. p"
+  ) +
   theme_bw()
 ```
 
