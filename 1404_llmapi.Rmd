@@ -194,7 +194,7 @@ prompts <- c(
   "What is statistical power?"
 )
 responses <- list()
-responses <- map(prompts, generate_text_safe)
+responses <- purrr::map(prompts, generate_text_safe)
 ```
 
 This code generates text for each prompt in the `prompts` vector. If an error occurs, the response will be `NULL`. After running this code, we can examine the responses and handle any errors. I've included a table below to display the responses.
@@ -203,10 +203,10 @@ This code generates text for each prompt in the `prompts` vector. If an error oc
 # can we make this table with the prompt and the response?
 responses_df <- tibble(
   prompt = prompts,
-  ai_response = map_chr(responses, ~ .x$choices$message$content),
-  tokens_used = map_dbl(responses, ~ .x$usage$total_tokens),
-  model = map_chr(responses, ~ .x$model),
-  completion_time = map_dbl(responses, ~ .x$created)
+  ai_response = purrr::map_chr(responses, ~ .x$choices$message$content),
+  tokens_used = purrr::map_dbl(responses, ~ .x$usage$total_tokens),
+  model = purrr::map_chr(responses, ~ .x$model),
+  completion_time = purrr::map_dbl(responses, ~ .x$created)
 )
 responses_df <- responses_df %>%
   mutate(completion_time = as.POSIXct(completion_time, tz = "UTC"))
