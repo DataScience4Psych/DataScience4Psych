@@ -1,0 +1,100 @@
+## Standard Libraries
+
+library(vembedr) # Embedding YouTube videos
+library(knitr)
+library(magrittr) # Pipe for slides and videos
+
+## Options for knitr chunks
+knitr::opts_chunk$set(
+  comment = "#>",
+  #  error = TRUE,
+  collapse = TRUE # ,
+  #  cache = TRUE,        # Cache chunk output; only re-runs when code changes
+  #  cache.lazy = FALSE#,  # Eagerly load cached objects (avoids issues with large data)
+  #  autodep = TRUE       # Auto-detect inter-chunk dependencies within a chapter
+)
+
+## Global options
+options(
+  #  rlang_trace_top_env = rlang::current_env(),
+  rlang__backtrace_on_error = "none",
+  digits = 3,
+  str = strOptions(strict.width = "cut")
+)
+
+## Additional options for LaTeX output
+if (knitr::is_latex_output()) {
+  knitr::opts_chunk$set(width = 69)
+  options(width = 69, crayon.enabled = FALSE, cli.unicode = TRUE)
+}
+
+## Knit hooks
+if (FALSE) {
+  knitr::knit_hooks$set(chunk_envvar = function(before, options, envir) {
+    envvar_ <- options$chunk_envvar
+    if (before && !is.null(envvar_)) {
+      old_envvar <<- Sys.getenv(names(envvar_), names = TRUE, unset = NA)
+      do.call("Sys.setenv", as.list(envvar_))
+    } else {
+      do.call("Sys.setenv", as.list(old_envvar))
+    }
+  })
+}
+## Reading datasets
+ds4p_funyoutube <- read.csv("metadata/ds4p_funyoutube.csv", sep = "")
+ds4p_urls <- read.csv("metadata/ds4p_urls.csv")
+
+## Functions
+
+# Check and install packages quietly
+delayedAssign("check_quietly", purrr::quietly(devtools::check))
+delayedAssign("install_quietly", purrr::quietly(devtools::install))
+
+shhh_check <- function(..., quiet = TRUE) {
+  out <- check_quietly(..., quiet = quiet)
+  out$result
+}
+
+pretty_install <- function(...) {
+  out <- install_quietly(...)
+  output <- strsplit(out$output, split = "\n")[[1]]
+  output <- grep("^(\\s*|[-|])$", output, value = TRUE, invert = TRUE)
+  c(output, out$messages)
+}
+
+# Function to handle single or multiple samples
+sample_no_surprises <- function(x) {
+  if (length(x) <= 1) {
+    return(x)
+  } else {
+    return(sample(x, 1))
+  }
+}
+
+# Function to construct slide URLs
+slide_url <- function(df_url, title, slide = NULL) {
+  var_url <- paste0(df_url$link[df_url$title == title], slide)
+  return(var_url)
+}
+
+# Function to try including a tweet
+try_include_tweet <- function(tweet_url, plain = FALSE, ...) {
+  return(try(tweetrmd::include_tweet(tweet_url = tweet_url, plain = plain, ...),
+    silent = TRUE
+  ))
+}
+
+
+embed_youtube_alt <- function(youtube_id) {
+  if (knitr::is_html_output(excludes = "epub")) {
+    url <- paste0("https://www.youtube.com/embed/", youtube_id)
+    return(knitr::include_url(url))
+  } else {
+    # Download thumbnail and use that
+    dir_path <- "img/youtube"
+    if (!dir.exists(dir_path)) dir.create(dir_path)
+    file_path <- paste0(dir_path, "/", youtube_id, ".jpg")
+    if (!file.exists(file_path)) webshot::webshot(paste0("https://img.youtube.com/vi/", youtube_id, "/mqdefault.jpg"), vwidth = 320, vheight = 180, file = file_path)
+    return(knitr::include_graphics(file_path))
+  }
+}
