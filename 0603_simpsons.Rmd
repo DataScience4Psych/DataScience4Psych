@@ -2,6 +2,9 @@
 
 ```{r simpsons-setup, include = FALSE}
 source("common.R")
+
+# Refresh static plots on the first knit of each month.
+plot_month <- format(Sys.Date(), "%Y-%m")
 ```
 
 ```{r simpsons-packages, echo = FALSE, message=FALSE, warning=FALSE}
@@ -85,7 +88,7 @@ ucb_overall <- ucb %>%
 ucb_overall
 ```
 
-```{r simpsons-ucb-overall-plot, fig.width=5, fig.height=3.5, fig.cap="Overall admission rates by gender at UC Berkeley, 1973. Men appear to be admitted at a higher rate.", echo=FALSE}
+```{r simpsons-ucb-overall-plot, fig.width=5, fig.height=3.5, fig.cap="Overall admission rates by gender at UC Berkeley, 1973. Men appear to be admitted at a higher rate.", echo=FALSE, cache=TRUE, cache.extra=list(plot_month, ucb_overall)}
 ggplot(ucb_overall, aes(x = Gender, y = prop, fill = Gender)) +
   geom_col(width = 0.5, show.legend = FALSE) +
   scale_y_continuous(labels = scales::percent_format(), limits = c(0, 0.55)) +
@@ -114,7 +117,7 @@ ucb_dept %>% arrange(Dept, Gender) %>%
   kable(digits = 3, col.names = c("Department", "Gender", "Admitted", "Total", "Admission Rate"))
 ```
 
-```{r simpsons-ucb-dept-plot, fig.width=8, fig.height=5, fig.cap="Admission rates by department and gender. In most departments, the gender gap disappears or reverses.", echo=FALSE}
+```{r simpsons-ucb-dept-plot, fig.width=8, fig.height=5, fig.cap="Admission rates by department and gender. In most departments, the gender gap disappears or reverses.", echo=FALSE, cache=TRUE, cache.extra=list(plot_month, ucb_dept)}
 ggplot(ucb_dept, aes(x = Gender, y = prop, fill = Gender)) +
   geom_col(width = 0.6, show.legend = FALSE) +
   geom_text(aes(label = scales::percent(prop, accuracy = 0.1)), vjust = -0.5, size = 3) +
