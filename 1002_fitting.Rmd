@@ -2,6 +2,9 @@
 
 ```{r fitting-setup, library,  include = FALSE}
 source("common.R")
+
+# Refresh static plots on the first knit of each month.
+plot_month <- format(Sys.Date(), "%Y-%m")
 library(tidyverse)
 library(tweetrmd)
 library(vembedr)
@@ -87,14 +90,14 @@ Homoscedasticity, or homogeneity of variances, is a modeling assumption that we 
 
 There are a few ways we can look at the residuals. Side-by-side boxplots give a broad overview:
 
-```{r fitting-code-plot-boxplot}
+```{r fitting-code-plot-boxplot, cache=TRUE, cache.extra=list(plot_month, res_singer)}
 ggplot(res_singer, aes(x = voice_part, y = residual)) +
   geom_boxplot()
 ```
 
 We can also look at the ecdfs of the residuals for each voice part.
 
-```{r fitting-code-plot-ecdf}
+```{r fitting-code-plot-ecdf, cache=TRUE, cache.extra=list(plot_month, res_singer)}
 ggplot(res_singer, aes(x = residual, color = voice_part)) +
   stat_ecdf()
 ```
@@ -105,7 +108,7 @@ From these plots, it seems like the residuals in each group have approximately t
 
 Normality of the residuals is another important assumption of the linear model. We can check this assumption by looking at normal QQ plots of the residuals for each voice part. We can do this by faceting, which will allow us to examine each voice part separately. We can use the `stat_qq()` function to create the QQ plots.:
 
-```{r fitting-code-plot-qq-facet, fig.width = 6}
+```{r fitting-code-plot-qq-facet, fig.width = 6, cache=TRUE, cache.extra=list(plot_month, res_singer)}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq() +
   facet_wrap(~voice_part, ncol = 4)
@@ -121,7 +124,7 @@ If this assumption for our linear model holds, then all the residuals come from 
 
 We've already checked for normality of the residuals within each voice part, but to get a little more power to see divergence from normality, we can pool the residuals and make a normal QQ plot of all the residuals together. This is a little more sensitive to non-normality than the separate QQ plots.
 
-```{r fitting-code-plot-qq-pooled}
+```{r fitting-code-plot-qq-pooled, cache=TRUE, cache.extra=list(plot_month, res_singer)}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq()
 ```
@@ -132,7 +135,7 @@ In the linear model, we assume that the mean of the error terms is zero. We don'
 
 Therefore, we add a line with the mean of the residuals (which should be zero) as the intercept, and the SD of the residuals as the slope. This is:
 
-```{r fitting-code-plot-qq-line}
+```{r fitting-code-plot-qq-line, cache=TRUE, cache.extra=list(plot_month, res_singer)}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq() +
   geom_abline(aes(
@@ -154,7 +157,7 @@ However, the difference between this adjustment and the SD above is negligible.
 
 Add the line:
 
-```{r fitting-code-plot-qq-final}
+```{r fitting-code-plot-qq-final, cache=TRUE, cache.extra=list(plot_month, res_singer, summary(lm_singer)$sigma)}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq() +
   geom_abline(intercept = mean(res_singer$residual), slope = summary(lm_singer)$sigma)
