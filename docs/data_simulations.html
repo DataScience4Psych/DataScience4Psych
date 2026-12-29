@@ -23,7 +23,7 @@
 <meta name="author" content="S. Mason Garrison" />
 
 
-<meta name="date" content="2026-12-26" />
+<meta name="date" content="2026-12-29" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1765,15 +1765,15 @@ div.csl-indent {
 <p>For example, to generate random values from these distributions, you would use:</p>
 <div class="sourceCode" id="cb556"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb556-1"><a href="data_simulations.html#cb556-1" tabindex="-1"></a><span class="co"># Generating five random normal values</span></span>
 <span id="cb556-2"><a href="data_simulations.html#cb556-2" tabindex="-1"></a><span class="fu">rnorm</span>(<span class="dv">5</span>, <span class="at">mean =</span> <span class="dv">0</span>, <span class="at">sd =</span> <span class="dv">1</span>)</span>
-<span id="cb556-3"><a href="data_simulations.html#cb556-3" tabindex="-1"></a><span class="co">#&gt; [1]  0.240 -0.617  0.934  1.146 -0.663</span></span>
+<span id="cb556-3"><a href="data_simulations.html#cb556-3" tabindex="-1"></a><span class="co">#&gt; [1]  0.572 -0.303 -1.765 -0.445 -0.149</span></span>
 <span id="cb556-4"><a href="data_simulations.html#cb556-4" tabindex="-1"></a></span>
 <span id="cb556-5"><a href="data_simulations.html#cb556-5" tabindex="-1"></a><span class="co"># Generating five uniform values between 0 and 1</span></span>
 <span id="cb556-6"><a href="data_simulations.html#cb556-6" tabindex="-1"></a><span class="fu">runif</span>(<span class="dv">5</span>, <span class="at">min =</span> <span class="dv">0</span>, <span class="at">max =</span> <span class="dv">1</span>)</span>
-<span id="cb556-7"><a href="data_simulations.html#cb556-7" tabindex="-1"></a><span class="co">#&gt; [1] 0.504 0.284 0.498 0.149 0.816</span></span>
+<span id="cb556-7"><a href="data_simulations.html#cb556-7" tabindex="-1"></a><span class="co">#&gt; [1] 0.8026 0.6790 0.0747 0.8176 0.0280</span></span>
 <span id="cb556-8"><a href="data_simulations.html#cb556-8" tabindex="-1"></a></span>
 <span id="cb556-9"><a href="data_simulations.html#cb556-9" tabindex="-1"></a><span class="co"># Generating five Poisson-distributed values with a mean of 3</span></span>
 <span id="cb556-10"><a href="data_simulations.html#cb556-10" tabindex="-1"></a><span class="fu">rpois</span>(<span class="dv">5</span>, <span class="at">lambda =</span> <span class="dv">3</span>)</span>
-<span id="cb556-11"><a href="data_simulations.html#cb556-11" tabindex="-1"></a><span class="co">#&gt; [1] 5 0 3 1 3</span></span></code></pre></div>
+<span id="cb556-11"><a href="data_simulations.html#cb556-11" tabindex="-1"></a><span class="co">#&gt; [1] 1 2 3 2 2</span></span></code></pre></div>
 <p>The <code>r</code> functions for a chosen distribution all work similarly. Other distributions available from the <code>stats</code> package include binomial, F, log-normal, beta, exponential, and gamma distributions. More exotic distributions are available through additional packages.</p>
 </div>
 <div id="deep-dive-into-the-normal-distribution-rnorm" class="section level3 hasAnchor" number="95.2.2">
@@ -1786,10 +1786,10 @@ div.csl-indent {
 </ul>
 <p>Generating five random numbers from a <span class="math inline">\(Normal(0, 1)\)</span> (aka the <em>standard</em> normal) distribution can be done as follows:</p>
 <div class="sourceCode" id="cb557"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb557-1"><a href="data_simulations.html#cb557-1" tabindex="-1"></a><span class="fu">rnorm</span>(<span class="at">n =</span> <span class="dv">5</span>, <span class="at">mean =</span> <span class="dv">0</span>, <span class="at">sd =</span> <span class="dv">1</span>)</span>
-<span id="cb557-2"><a href="data_simulations.html#cb557-2" tabindex="-1"></a><span class="co">#&gt; [1]  1.105 -0.506  0.996  0.924 -1.880</span></span></code></pre></div>
+<span id="cb557-2"><a href="data_simulations.html#cb557-2" tabindex="-1"></a><span class="co">#&gt; [1]  1.146  0.273  0.438 -0.859 -0.283</span></span></code></pre></div>
 <p>Notice how I have written out the arguments explicitly. If I were coding “lazily”, I’d likely have written something like this…</p>
 <div class="sourceCode" id="cb558"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb558-1"><a href="data_simulations.html#cb558-1" tabindex="-1"></a><span class="fu">rnorm</span>(<span class="dv">5</span>) <span class="co"># This uses the default values for mean and sd</span></span>
-<span id="cb558-2"><a href="data_simulations.html#cb558-2" tabindex="-1"></a><span class="co">#&gt; [1] -0.351  0.621 -0.203  0.225  0.700</span></span></code></pre></div>
+<span id="cb558-2"><a href="data_simulations.html#cb558-2" tabindex="-1"></a><span class="co">#&gt; [1]  0.49732  0.14227 -0.00179 -1.10706  1.20063</span></span></code></pre></div>
 <p>Lazy, concise, code can look pretty mysterious to someone reading my code (or to my future self reading my code). Because I used the default values for <code>mean</code> and <code>sd</code>, it’s not clear exactly what distribution I drew the numbers from. When future me revisits this code, she will have to remember what the defaults are. Is that a realistic request? Maybe, but future me has to remember a lot of things, so as a kindness to her, its worthwhile to make those arguments explicit. That way future me does not have to remember what the defaults are and she can quickly work her way through the code.</p>
 <p>In other words, specify the arguments explicitly, even if you are using default values. This practice makes your code self-documenting, meaning that anyone reading it can understand at a glance which distribution the data comes from, without needing to remember the default settings of the function.</p>
 <p>Here’s an even more readable version for generating five random numbers from a standard normal distribution, with explicit argument names:</p>
@@ -1798,7 +1798,7 @@ div.csl-indent {
 <span id="cb559-3"><a href="data_simulations.html#cb559-3" tabindex="-1"></a>  <span class="at">mean =</span> <span class="dv">0</span>,</span>
 <span id="cb559-4"><a href="data_simulations.html#cb559-4" tabindex="-1"></a>  <span class="at">sd =</span> <span class="dv">1</span></span>
 <span id="cb559-5"><a href="data_simulations.html#cb559-5" tabindex="-1"></a>)</span>
-<span id="cb559-6"><a href="data_simulations.html#cb559-6" tabindex="-1"></a><span class="co">#&gt; [1]  1.555 -1.126  1.312  0.445 -0.422</span></span></code></pre></div>
+<span id="cb559-6"><a href="data_simulations.html#cb559-6" tabindex="-1"></a><span class="co">#&gt; [1]  0.193 -0.320  2.191 -0.343 -0.895</span></span></code></pre></div>
 <p>When I’m writing code for a project that I know will be shared with others, I always (try to) write out the arguments. When I’m writing code for myself, I’m more likely to use the defaults. It’s a balance between being kind to future me and being efficient in the moment.</p>
 <div id="setting-the-random-seed-for-reproducible-random-numbers" class="section level4 hasAnchor" number="95.2.2.1">
 <h4><span class="header-section-number">95.2.2.1</span> Setting the random seed for reproducible random numbers<a href="data_simulations.html#setting-the-random-seed-for-reproducible-random-numbers" class="anchor-section" aria-label="Anchor link to header"></a></h4>
