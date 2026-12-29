@@ -3,13 +3,10 @@
 ```{r fitting-setup, library,  include = FALSE}
 source("common.R")
 library(tidyverse)
-library(devtools)
 library(tweetrmd)
-library(DT)
 library(vembedr)
 library(knitr)
 library(readr)
-library(gt)
 ```
 
 You can follow along with the slides [here](https://datascience4psych.github.io/slides/d21_fitting/d21_fitting.html) if you would like to open them full-screen.
@@ -34,7 +31,7 @@ slide_url(ds4p_urls, "d21_fitting") %>%
 
 Let's load our standard libraries:
 
-```{r fitting-code-load-libraries, }
+```{r fitting-code-load-libraries}
 library(lattice)
 library(ggplot2)
 library(tidyverse)
@@ -50,7 +47,7 @@ Observed value = Fitted value + residual
 
 Let's get the fitted values and residuals for each voice part:
 
-```{r fitting-code-fit-lm, }
+```{r fitting-code-fit-lm}
 lm_singer <- lm(height ~ 0 + voice.part,
   data = singer
 )
@@ -60,7 +57,7 @@ We can extract the fitted values using `fitted.values(lm_singer)` and the residu
 
 For convenience, we create a data frame with two columns: the voice parts and the residuals.
 
-```{r fitting-code-extract-residuals, }
+```{r fitting-code-extract-residuals}
 res_singer <- data.frame(
   voice_part = singer$voice.part,
   residual = residuals(lm_singer)
@@ -69,7 +66,7 @@ res_singer <- data.frame(
 
 We can also do this with `group_by` and `mutate`:
 
-```{r fitting-code-mutate-fits, }
+```{r fitting-code-mutate-fits}
 fits <- singer %>%
   group_by(voice.part) %>%
   mutate(
@@ -86,18 +83,18 @@ The residuals are our estimates of the errors, and so we need to check both homo
 
 ### Homoscedasticity
 
-Homoscedasticity, or homogeneity of variances, is a modeling assumption that we make that assummes we have equal or similar variances in different groups being compared. In other words, the variance of the residuals should be the same for all values of the predictor. We can check this by looking at the residuals for each voice part.
+Homoscedasticity, or homogeneity of variances, is a modeling assumption that we make that assumes we have equal or similar variances in different groups being compared. In other words, the variance of the residuals should be the same for all values of the predictor. We can check this by looking at the residuals for each voice part.
 
 There are a few ways we can look at the residuals. Side-by-side boxplots give a broad overview:
 
-```{r fitting-code-plot-boxplot, }
+```{r fitting-code-plot-boxplot}
 ggplot(res_singer, aes(x = voice_part, y = residual)) +
   geom_boxplot()
 ```
 
 We can also look at the ecdfs of the residuals for each voice part.
 
-```{r fitting-code-plot-ecdf, }
+```{r fitting-code-plot-ecdf}
 ggplot(res_singer, aes(x = residual, color = voice_part)) +
   stat_ecdf()
 ```
@@ -124,7 +121,7 @@ If this assumption for our linear model holds, then all the residuals come from 
 
 We've already checked for normality of the residuals within each voice part, but to get a little more power to see divergence from normality, we can pool the residuals and make a normal QQ plot of all the residuals together. This is a little more sensitive to non-normality than the separate QQ plots.
 
-```{r fitting-code-plot-qq-pooled, }
+```{r fitting-code-plot-qq-pooled}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq()
 ```
@@ -135,7 +132,7 @@ In the linear model, we assume that the mean of the error terms is zero. We don'
 
 Therefore, we add a line with the mean of the residuals (which should be zero) as the intercept, and the SD of the residuals as the slope. This is:
 
-```{r fitting-code-plot-qq-line, }
+```{r fitting-code-plot-qq-line}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq() +
   geom_abline(aes(
@@ -148,7 +145,7 @@ ggplot(res_singer, aes(sample = residual)) +
 
 Pedantic note: We should use an $n-8$ denominator instead of $n-1$ in the SD calculation for degrees of freedom reasons. The $n-8$ part is necessary because there are 7 different variables associated with the model we fitted with lm_singer. We can get the SD directly from the linear model:
 
-```{r fitting-code-calc-sd, }
+```{r fitting-code-calc-sd}
 sd(res_singer$residual)
 round(summary(lm_singer)$sigma, 3)
 ```
@@ -157,7 +154,7 @@ However, the difference between this adjustment and the SD above is negligible.
 
 Add the line:
 
-```{r fitting-code-plot-qq-final, }
+```{r fitting-code-plot-qq-final}
 ggplot(res_singer, aes(sample = residual)) +
   stat_qq() +
   geom_abline(intercept = mean(res_singer$residual), slope = summary(lm_singer)$sigma)
@@ -200,7 +197,7 @@ try_include_tweet("https://twitter.com/bmwiernik/status/1516597519228317701")
 try_include_tweet("https://twitter.com/KMKing_Psych/status/1516598327478865923")
 ```
 
-```{r fitting-code-packages, }
+```{r fitting-code-packages}
 library(performance)
 check_model(lm_singer)
 # model_performance(lm_singer)
