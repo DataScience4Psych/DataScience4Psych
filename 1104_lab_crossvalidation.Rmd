@@ -29,7 +29,7 @@ We've been hired by Lloyd's to help answer a version of that question retrospect
 library(knitr)
 library(titanic)
 library(readxl)
-source("includes/cv-cache.R")
+chapter_versions <- get_cache_versions()
 options(
   show.signif.stars = FALSE, # for regression output
   digits = 2
@@ -531,13 +531,13 @@ for (j in cv_results$fold) {
   
 The key idea: `filter(fold != j)` gives you all rows *except* fold j (your training set), and `filter(fold == j)` gives you just fold j (your test set). The formula, family, and prediction steps are the same as in Exercises 1 and 2.  
   
-```{r exercise-3-solution.2-hint, ref.label="exercise-3-solution.2solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=cv_cache(titanic_cv)}
+```{r exercise-3-solution.2-hint, ref.label="exercise-3-solution.2solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=chapter_cache(titanic_cv)}
 ```
 </details>
 
 <details>
   <summary>Click for a solution</summary>
-```{r exercise-3-solution.2solution, error=TRUE, cache=TRUE, cache.extra=cv_cache(titanic_cv)}
+```{r exercise-3-solution.2solution, error=TRUE, cache=TRUE, cache.extra=chapter_cache(titanic_cv)}
 cv_results <- data.frame(fold = sort(unique(titanic_cv$fold)), accuracy = NA_real_)
 
 for (j in cv_results$fold) {
@@ -1176,14 +1176,14 @@ summary_table
 
 <details>
   <summary>Click for a hint</summary>
-```{r exercise-7-solution.4-hint, ref.label="exercise-7-solution.4solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=cv_cache(cv_df, deparse(f_base), deparse(f_expanded), deparse(cv_glm_accuracy))}
+```{r exercise-7-solution.4-hint, ref.label="exercise-7-solution.4solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=chapter_cache(cv_df, deparse(f_base), deparse(f_expanded), deparse(cv_glm_accuracy))}
 ```
 </details>
 
 
 <details>
   <summary>Click for a solution</summary>
-```{r exercise-7-solution.4solution, echo = TRUE, warning = FALSE, message=FALSE, cache=TRUE, cache.extra=cv_cache(cv_df, deparse(f_base), deparse(f_expanded), deparse(cv_glm_accuracy))}
+```{r exercise-7-solution.4solution, echo = TRUE, warning = FALSE, message=FALSE, cache=TRUE, cache.extra=chapter_cache(cv_df, deparse(f_base), deparse(f_expanded), deparse(cv_glm_accuracy))}
 
 cv_base <- cv_glm_accuracy(cv_df, formula = f_base)
 cv_exp  <- cv_glm_accuracy(cv_df, formula = f_expanded)
@@ -1354,14 +1354,14 @@ c(mean = mean(cv_imp$accuracy), sd = sd(cv_imp$accuracy))
 
 <details>
   <summary>Click for a hint</summary>
-```{r exercise-9-solution.1-hint, ref.label="exercise-9-solution.1solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=cv_cache(cv_df, deparse(f_expanded))}
+```{r exercise-9-solution.1-hint, ref.label="exercise-9-solution.1solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=chapter_cache(cv_df, deparse(f_expanded))}
 ```
 </details>
 
 
 <details>
   <summary>Click for a solution example</summary>
-```{r exercise-9-solution.1solution, echo = TRUE, warning = FALSE, message=FALSE, cache=TRUE, cache.extra=cv_cache(cv_df, deparse(f_expanded))}
+```{r exercise-9-solution.1solution, echo = TRUE, warning = FALSE, message=FALSE, cache=TRUE, cache.extra=chapter_cache(cv_df, deparse(f_expanded))}
 
 cv_imp <- data.frame(fold = sort(unique(cv_df$fold)), accuracy = NA_real_)
 
@@ -1524,14 +1524,14 @@ cv_confusion
 
 <details>
   <summary>Click for a hint</summary>
-```{r exercise-10-solution.2-hint, ref.label="exercise-10-solution.2solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=cv_cache(cv_df, deparse(f_expanded))}
+```{r exercise-10-solution.2-hint, ref.label="exercise-10-solution.2solution", echo=FALSE, error=TRUE, cache=TRUE, cache.extra=chapter_cache(cv_df, deparse(f_expanded))}
 ```
 </details>
 
 
 <details>
   <summary>Click for a solution</summary>
-```{r exercise-10-solution.2solution, echo = TRUE, warning = FALSE, message=FALSE, cache=TRUE, cache.extra=cv_cache(cv_df, deparse(f_expanded))}
+```{r exercise-10-solution.2solution, echo = TRUE, warning = FALSE, message=FALSE, cache=TRUE, cache.extra=chapter_cache(cv_df, deparse(f_expanded))}
 
 cv_confusion <- data.frame(
   fold = sort(unique(cv_df$fold)),
