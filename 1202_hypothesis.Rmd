@@ -12,6 +12,22 @@ library(emo)
 library(openintro)
 ```
 
+```{r hypothesis-cache-setup, include = FALSE}
+# Record the versions loaded for this chapter once per knit.
+chapter_packages <- sort(loadedNamespaces())
+chapter_versions <- vapply(chapter_packages, getNamespaceVersion, character(1))
+
+# knitr already checks the chunk code. Also check the software and inputs.
+simulation_cache <- function(data) {
+  list(
+    r_version = R.version.string,
+    packages = chapter_versions,
+    input = data,
+    random_state = .Random.seed
+  )
+}
+```
+
 ## Hypothesis testing for a single proportion
 
 ```{r hypothesis-code-packages-load, message=FALSE}
@@ -186,7 +202,7 @@ This process is getting boring... We need a way to automate this process!
 
 ### Using tidymodels to generate the null distribution
 
-```{r hypothesis-code-null-dist-100, }
+```{r hypothesis-code-null-dist-100, cache=TRUE, cache.extra=simulation_cache(organ_donor)}
 null_dist <- organ_donor %>%
   specify(
     response = outcome,
@@ -265,7 +281,7 @@ These data do not provide convincing evidence that this consultant incurs a lowe
 
 ### Run the test
 
-```{r hypothesis-code-null-dist-1000, cache=TRUE}
+```{r hypothesis-code-null-dist-1000, cache=TRUE, cache.extra=simulation_cache(organ_donor)}
 null_dist <- organ_donor %>%
   specify(
     response = outcome,
@@ -287,7 +303,7 @@ null_dist <- organ_donor %>%
 
 ### Visualize and calculate
 
-```{r hypothesis-code-visualize-pvalue, cache=TRUE}
+```{r hypothesis-code-visualize-pvalue, cache=TRUE, cache.extra=simulation_cache(null_dist$stat)}
 ggplot(data = null_dist, mapping = aes(x = stat)) +
   geom_histogram(binwidth = 0.01) +
   geom_vline(xintercept = 3 / 62, color = "tomato")
@@ -410,7 +426,7 @@ on the board.
 
 ### Simulation by computation
 
-```{r hypothesis-code-yawn-null-dist, }
+```{r hypothesis-code-yawn-null-dist, cache=TRUE, cache.extra=simulation_cache(yawn)}
 null_dist <- yawn %>%
   specify(
     response = result,
